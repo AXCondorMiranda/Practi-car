@@ -1,0 +1,79 @@
+// prisma/schema.prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id         String    @id @default(cuid())
+  name       String
+  accessCode String    @unique
+  createdAt  DateTime  @default(now())
+  attempts   Attempt[]
+  isAdmin    Boolean  @default(false)
+}
+
+model License {
+  id        String     @id @default(cuid())
+  code        String    @unique 
+  name      String
+  description String
+  topics    Topic[]
+  questions Question[]
+  attempts  Attempt[]
+}
+
+model Topic {
+  id        String     @id @default(cuid())
+  name      String
+  licenseId String
+  license   License    @relation(fields: [licenseId], references: [id])
+  questions Question[]
+}
+
+model Question {
+  id        String          @id @default(cuid())
+  text      String
+  topicId   String
+  topic     Topic           @relation(fields: [topicId], references: [id])
+  options   Option[]
+  answers   AttemptAnswer[] 
+  License   License?        @relation(fields: [licenseId], references: [id])
+  licenseId String?
+}
+
+model Option {
+  id         String   @id @default(cuid())
+  text       String
+  isCorrect  Boolean
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id])
+}
+
+model Attempt {
+  id            String          @id @default(cuid())
+  userId        String
+  user          User            @relation(fields: [userId], references: [id])
+  licenseId     String
+  license       License         @relation(fields: [licenseId], references: [id])
+  startedAt     DateTime        @default(now())
+  finishedAt    DateTime?
+  totalScore    Int?
+  totalTime     Int?
+  topicAccuracy Json?
+  answers       AttemptAnswer[]
+}   
+
+model AttemptAnswer {
+  id         String   @id @default(cuid())
+  attemptId  String
+  attempt    Attempt  @relation(fields: [attemptId], references: [id])
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id])
+  selectedId String?
+  isCorrect  Boolean?
+}
